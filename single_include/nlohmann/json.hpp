@@ -18,6 +18,16 @@
 #ifndef INCLUDE_NLOHMANN_JSON_HPP_
 #define INCLUDE_NLOHMANN_JSON_HPP_
 
+// [corpus] Opt-in [[=reflect::skip]] annotation for the nanobind reflection binder.
+// A few of json's internal class templates (the binary-format output adapters,
+// byte_container_with_subtype, iter_impl) are not meant to be Python-bound and are
+// not cleanly bindable; the binding TU defines NLOHMANN_JSON_NB_SKIP to the
+// annotation (after making nanobind::reflect visible) so the binder skips them.
+// Left empty by default, so json.hpp remains standalone-includable.
+#ifndef NLOHMANN_JSON_NB_SKIP
+    #define NLOHMANN_JSON_NB_SKIP
+#endif
+
 #include <algorithm> // all_of, find, for_each
 #include <cstddef> // nullptr_t, ptrdiff_t, size_t
 #include <functional> // hash, less
@@ -5887,7 +5897,7 @@ NLOHMANN_JSON_NAMESPACE_BEGIN
 /// @brief an internal type for a backed binary type
 /// @sa https://json.nlohmann.me/api/byte_container_with_subtype/
 template<typename BinaryType>
-class byte_container_with_subtype : public BinaryType
+class NLOHMANN_JSON_NB_SKIP byte_container_with_subtype : public BinaryType  // [corpus] skip binding: binary_t derives from std::vector<uint8_t> (has a caster)
 {
   public:
     using container_type = BinaryType;
@@ -12912,7 +12922,7 @@ This class implements a both iterators (iterator and const_iterator) for the
        iterators in version 3.0.0 (see https://github.com/nlohmann/json/issues/593)
 */
 template<typename BasicJsonType>
-class iter_impl // NOLINT(cppcoreguidelines-special-member-functions,hicpp-special-member-functions)
+class NLOHMANN_JSON_NB_SKIP iter_impl // [corpus] skip binding: json iterator; its const->non-const converting ctor is ill-formed if instantiated (json relies on it never being) // NOLINT(cppcoreguidelines-special-member-functions,hicpp-special-member-functions)
 {
     /// the iterator with BasicJsonType of different const-ness
     using other_iter_impl = iter_impl<typename std::conditional<std::is_const<BasicJsonType>::value, typename std::remove_const<BasicJsonType>::type, const BasicJsonType>::type>;
@@ -14941,7 +14951,7 @@ namespace detail
 {
 
 /// abstract output adapter interface
-template<typename CharType> struct output_adapter_protocol
+template<typename CharType> struct NLOHMANN_JSON_NB_SKIP output_adapter_protocol  // [corpus] skip binding: internal byte-output detail
 {
     virtual void write_character(CharType c) = 0;
     virtual void write_characters(const CharType* s, std::size_t length) = 0;
@@ -14960,7 +14970,7 @@ using output_adapter_t = std::shared_ptr<output_adapter_protocol<CharType>>;
 
 /// output adapter for byte vectors
 template<typename CharType, typename AllocatorType = std::allocator<CharType>>
-class output_vector_adapter : public output_adapter_protocol<CharType>
+class NLOHMANN_JSON_NB_SKIP output_vector_adapter : public output_adapter_protocol<CharType>  // [corpus] skip binding: internal byte-output detail
 {
   public:
     explicit output_vector_adapter(std::vector<CharType, AllocatorType>& vec) noexcept
@@ -14985,7 +14995,7 @@ class output_vector_adapter : public output_adapter_protocol<CharType>
 #ifndef JSON_NO_IO
 /// output adapter for output streams
 template<typename CharType>
-class output_stream_adapter : public output_adapter_protocol<CharType>
+class NLOHMANN_JSON_NB_SKIP output_stream_adapter : public output_adapter_protocol<CharType>  // [corpus] skip binding: internal byte-output detail
 {
   public:
     explicit output_stream_adapter(std::basic_ostream<CharType>& s) noexcept
@@ -15010,7 +15020,7 @@ class output_stream_adapter : public output_adapter_protocol<CharType>
 
 /// output adapter for basic_string
 template<typename CharType, typename StringType = std::basic_string<CharType>>
-class output_string_adapter : public output_adapter_protocol<CharType>
+class NLOHMANN_JSON_NB_SKIP output_string_adapter : public output_adapter_protocol<CharType>  // [corpus] skip binding: internal byte-output detail
 {
   public:
     explicit output_string_adapter(StringType& s) noexcept
@@ -15033,7 +15043,7 @@ class output_string_adapter : public output_adapter_protocol<CharType>
 };
 
 template<typename CharType, typename StringType = std::basic_string<CharType>>
-class output_adapter
+class NLOHMANN_JSON_NB_SKIP output_adapter  // [corpus] skip binding: internal byte-output wrapper
 {
   public:
     template<typename AllocatorType = std::allocator<CharType>>
